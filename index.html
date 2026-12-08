@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Memory">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Memory</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--tx:#1a1a1a;--tx2:#6b6b6b;--bd:#e2e2de;--acc:#2f6fd6;--accbg:#e6effc;--ok:#2e7d32;--bad:#c62828;--red:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--card:#1c1c1c;--tx:#eee;--tx2:#9a9a9a;--bd:#2e2e2e;--acc:#7aa7f0;--accbg:#1d2a3f;--ok:#7bc47f;--bad:#ef7a7a;--red:#f07b72}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;padding:12px 14px}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--bd);border-radius:10px;min-height:44px;padding:0 10px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.sel{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
+input{width:100%;height:48px;border:1px solid var(--bd);border-radius:10px;background:var(--card);padding:0 12px;font-size:18px}
+input:focus{outline:2px solid var(--acc);border-color:transparent}
+.row{display:grid;gap:6px;margin-bottom:8px}
+.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.red{color:var(--red)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px}
+.stat small{display:block;color:var(--tx2);font-size:13px}.stat b{font-size:22px;font-weight:600}
+.big{margin:8px auto;width:210px;min-height:190px;background:var(--card);border:1px solid var(--bd);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px;cursor:pointer;user-select:none}
+.big .f{font-size:54px;font-weight:600;line-height:1.1}.big .p{font-size:70px;line-height:1.1}.big .w{font-size:24px;font-weight:600}.big .h{font-size:13px;color:var(--tx2)}
+.fb{min-height:24px;text-align:center;font-size:15px;margin:6px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;border-radius:0;min-height:60px;background:none;color:var(--tx2);font-size:14px}
+nav button.on{color:var(--acc);font-weight:600}
+h2{font-size:18px;margin:14px 0 6px}
+.lbl{font-size:13px;color:var(--tx2);margin:8px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;border-bottom:1px solid var(--bd)}
+.mini{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:60px;border:1px solid var(--bd);border-radius:8px;background:var(--card);margin:3px;font-weight:600;font-size:17px}
+.center{text-align:center}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="tTrain">
+  <div class="lbl">Set</div>
+  <div id="sets" class="row c4"></div>
+  <div class="lbl">Modus</div>
+  <div id="modes" class="row c3"></div>
+  <div class="stats"><div class="stat"><small id="s1l">Serie</small><b id="s1">0</b></div><div class="stat"><small id="s2l">Ø Zeit</small><b id="s2">–</b></div></div>
+  <div class="big" id="big"></div>
+  <div class="fb" id="fb"></div>
+  <div id="ans"></div>
+</section>
+
+<section id="tMem" class="hide">
+  <div class="lbl">Was</div>
+  <div class="row c2"><button id="mtC" class="sel">Karten</button><button id="mtN">Ziffern</button></div>
+  <div class="lbl">Anzahl</div>
+  <div id="mCounts" class="row c4"></div>
+  <div class="center"><button id="mStart" style="width:100%;margin-top:8px">Start</button></div>
+  <div id="mBest" class="center lbl"></div>
+  <div id="mArea"></div>
+</section>
+
+<section id="tList" class="hide">
+  <div class="row c2"><button id="lC" class="sel">Karten</button><button id="lN">Zahlen</button></div>
+  <div id="lArea"></div>
+</section>
+</main>
+<nav><button id="nT" class="on">Training</button><button id="nM">Memory</button><button id="nL">Liste</button></nav>
+
+<script>
+const SU={S:'♠',H:'♥',D:'♦',C:'♣'},KS=['S','H','D','C'];
+const RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const CW={
+S:['Seide','Sonne','Sumo','Sir','Seil','Sushi','Socke','Sofa','Suppe','Soße','Spade','Screen','Sing'],
+H:['Hut','Hahn','Heim','Haar','Hölle','Hash','Heck','Hof','Hupe','Haus','Heart','Halloween','Hering'],
+D:['Dutt','Düne','Damm','Durro','Dill','DJ','Decke','Diva','Dieb','Dose','Diamond','Dream','Ding'],
+C:['Cat','Can','Camo','Chor','Cola','Couch','Cake','Café','Cap','Kasse','Club','Queen','King']};
+const CP={
+S:['🎀','☀️','🤼','🤵','🪢','🍣','🧦','🛋️','🍲','🫗','♠️','🖥️','🎤'],
+H:['🎩','🐓','🏡','💇','😈','🥔','🚗','🚜','📯','🏢','❤️','🎃','🐟'],
+D:['💁‍♀️','🏜️','🦫','🌵','🌿','🎧','🛌','💃','🦹','🥫','💎','💭','🔔'],
+C:['🐈','🗑️','🪖','🎶','🥤','🪑','🎂','☕','🧢','💰','♣️','👸','🤴']};
+const NW={'0':'See','1':'Tee','2':'Huhn','3':'Oma','4':'Reh','5':'Aal','6':'Schuh','7':'Kuh','8':'Fee','9':'Boa'};
+'Soße Seide Sonne Sumo Zar Seil Sushi Socke Sofa Suppe Tasse Tüte Tanne Dame Tor Tal Dusche Decke Tofu Taube Nase Note Nonne Nemo Narr Nil Nische Nuggi Navi Nabe Maus Made Mähne Mumie Meer Mehl Masche Mücke Möwe Mappe Rose Ratte Rhein Rahm Rohr Rolle Rüsche Rock Riff Raupe Lasso Latte Leine Lama Lore Lolli Lasche Locke Löwe Lupe Jass Schote Schiene Schaum Schere Schal Schischa Jacke Schaf Jeep Käse Kette Kino Kamm Karre Keule Quiche Kakao Kaffee Kappe Vase Watte Föhn Fimo Fähre Wal Fisch Waage Waffe Wabe Bus Bett Bohne Baum Bär Ball Busch Buch Büffet Puppe'.split(' ').forEach((w,i)=>NW[String(i).padStart(2,'0')]=w);
+const NK1=[...Array(10).keys()].map(String),NK2=[...Array(100).keys()].map(i=>String(i).padStart(2,'0'));
+
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isRed=s=>s==='H'||s==='D';
+function shuf(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function norm(w){return w.toLowerCase().trim().replace(/ß/g,'s').replace(/ä|ae/g,'a').replace(/ö|oe/g,'o').replace(/ü|ue/g,'u').replace(/[éèê]/g,'e').replace(/[^a-z0-9]/g,'').replace(/(.)\1+/g,'$1')}
+const store={get(k,d){try{const v=localStorage.getItem('mem_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mem_'+k,JSON.stringify(v))}catch(e){}}};
+function card(s,r){return{kind:'c',s,r,id:s+r,label:RK[r]+SU[s],red:isRed(s),word:CW[s][r],pic:CP[s][r]}}
+function num(n){return{kind:'n',id:n,label:n,red:false,word:NW[n],pic:''}}
+
+/* ---------- Navigation ---------- */
+const tabs={nT:'tTrain',nM:'tMem',nL:'tList'};
+Object.keys(tabs).forEach(b=>$(b).onclick=()=>{Object.keys(tabs).forEach(x=>{$(x).classList.toggle('on',x===b);$(tabs[x]).classList.toggle('hide',x!==b)});if(b==='nL')renderList()});
+
+/* ---------- Training ---------- */
+const SETS=[['S','♠'],['H','♥'],['D','♦'],['C','♣'],['B','Bilder'],['A','Alle 52'],['N1','Zahlen 0–9'],['N2','Zahlen 00–99']];
+const MODES=[['pick','Bild → Karte'],['type','Karte → Wort'],['flash','Flashcards']];
+let tr={set:store.get('set','S'),mode:store.get('mode','pick'),deck:[],retry:[],cur:null,t:0,streak:0,times:[],ok:0,no:0,flipped:false,ps:null,showW:false};
+function items(){const s=tr.set;
+ if(s==='N1')return NK1.map(num);
+ if(s==='N2')return NK2.map(num);
+ if(s==='B'){const a=[];KS.forEach(x=>[10,11,12].forEach(r=>a.push(card(x,r))));return a}
+ if(s==='A'){const a=[];KS.forEach(x=>{for(let r=0;r<13;r++)a.push(card(x,r))});return a}
+ return [...Array(10).keys()].map(r=>card(s,r))}
+const isNum=()=>tr.set[0]==='N';
+function renderSets(){
+ $('sets').innerHTML=SETS.map(([k,l])=>`<button data-k="${k}" class="${k===tr.set?'sel':''} ${isRed(k)?'red':''}" style="font-size:${l.length<2?22:13}px">${l}</button>`).join('');
+ $('sets').querySelectorAll('button').forEach(b=>b.onclick=()=>{tr.set=b.dataset.k;store.set('set',tr.set);resetTr()});
+ $('modes').innerHTML=MODES.map(([k,l])=>`<button data-m="${k}" class="${k===tr.mode?'sel':''}" style="font-size:13px">${k==='pick'&&isNum()?'Wort → Zahl':k==='type'&&isNum()?'Zahl → Wort':l}</button>`).join('');
+ $('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{tr.mode=b.dataset.m;store.set('mode',tr.mode);resetTr()});
+}
+function resetTr(){tr.deck=[];tr.retry=[];tr.cur=null;tr.streak=0;tr.times=[];tr.ok=0;tr.no=0;$('fb').textContent='';renderSets();stats();nextTr()}
+function stats(){const f=tr.mode==='flash';$('s1l').textContent=f?'Gewusst':'Serie';$('s2l').textContent=f?'Nochmal':'Ø Zeit';
+ $('s1').textContent=f?tr.ok:tr.streak;$('s2').textContent=f?tr.no:(tr.times.length?(tr.times.reduce((a,c)=>a+c,0)/tr.times.length).toFixed(2)+' s':'–')}
+function draw(){let c;if(tr.retry.length&&tr.retry[0].due<=0)c=tr.retry.shift().it;else{if(!tr.deck.length){tr.deck=shuf(items());if(tr.cur&&tr.deck.length>1&&tr.deck[tr.deck.length-1].id===tr.cur.id)tr.deck.unshift(tr.deck.pop())}c=tr.deck.pop()}
+ tr.retry.forEach(x=>x.due--);return c}
+function front(it){return `<div class="f ${it.red?'red':''}">${esc(it.label)}</div>`}
+function nextTr(){const it=tr.cur=draw();tr.flipped=false;tr.ps=null;const big=$('big');
+ if(tr.mode==='pick'){
+   big.innerHTML=it.kind==='c'?`<div class="p">${it.pic}</div><div class="h" id="hw">${tr.showW?esc(it.word):'Wort anzeigen'}</div>`:`<div class="w">${esc(it.word)}</div>`;
+   big.onclick=()=>{if(it.kind!=='c')return;tr.showW=!tr.showW;$('hw').textContent=tr.showW?it.word:'Wort anzeigen'};
+   renderPick();
+ }else if(tr.mode==='type'){
+   big.innerHTML=front(it);big.onclick=null;
+   $('ans').innerHTML=`<div style="display:flex;gap:8px"><input id="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Wort"><button id="go" style="min-width:80px">Prüfen</button></div>`;
+   const inp=$('inp');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();checkType()}};$('go').onclick=checkType;
+ }else{
+   big.innerHTML=front(it)+`<div class="h" style="margin-top:8px">Tippen zum Umdrehen</div>`;$('ans').innerHTML='';
+   big.onclick=()=>{if(tr.flipped)return;tr.flipped=true;big.innerHTML=front(it)+(it.pic?`<div class="p" style="font-size:48px">${it.pic}</div>`:'')+`<div class="w">${esc(it.word)}</div>`;
+     $('ans').innerHTML=`<div class="row c2"><button id="bad" class="bad">Nochmal</button><button id="good" class="ok">Gewusst</button></div>`;
+     $('good').onclick=()=>{tr.ok++;stats();nextTr()};$('bad').onclick=()=>{tr.no++;tr.retry.push({it,due:2});stats();nextTr()}};
+ }
+ tr.t=performance.now()}
+function renderPick(){const it=tr.cur;
+ if(it.kind==='n'){$('ans').innerHTML=`<div style="display:flex;gap:8px"><input id="inp" inputmode="numeric" autocomplete="off" placeholder="Zahl"><button id="go" style="min-width:80px">Prüfen</button></div>`;
+   const inp=$('inp');inp.focus();const go=()=>{const v=inp.value.trim();if(!v){fb('Tippe zuerst eine Zahl.','bad');return}result(v===it.id)};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};$('go').onclick=go;return}
+ if(tr.set==='A'){
+   $('ans').innerHTML=`<div class="row c4">${KS.map(s=>`<button data-ps="${s}" class="${tr.ps===s?'sel':''} ${isRed(s)?'red':''}" style="font-size:22px">${SU[s]}</button>`).join('')}</div><div class="row c5">${RK.map((r,i)=>`<button data-pr="${i}">${r}</button>`).join('')}</div>`;
+   $('ans').querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{tr.ps=b.dataset.ps;fb('');renderPick()});
+   $('ans').querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{if(!tr.ps){fb('Wähle zuerst die Farbe.','bad');return}result(tr.ps===it.s&&+b.dataset.pr===it.r)});return}
+ const cs=items();$('ans').innerHTML=`<div class="row ${tr.set==='B'?'c3':'c5'}">${cs.map(c=>`<button data-id="${c.id}" class="${c.red?'red':''}" style="min-height:50px;font-size:17px">${c.label}</button>`).join('')}</div>`;
+ $('ans').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>result(b.dataset.id===it.id))}
+function checkType(){const v=$('inp').value;if(!v.trim()){fb('Tippe zuerst ein Wort.','bad');return}result(norm(v)===norm(tr.cur.word))}
+function fb(t,c){$('fb').textContent=t;$('fb').className='fb '+(c||'')}
+function result(ok){const dt=(performance.now()-tr.t)/1000,it=tr.cur;
+ if(ok){tr.streak++;tr.times.push(dt);if(tr.times.length>20)tr.times.shift();fb('Richtig · '+dt.toFixed(2)+' s','ok');
+   const bk='best_'+tr.set+'_'+tr.mode;if(tr.streak>store.get(bk,0))store.set(bk,tr.streak)}
+ else{tr.streak=0;tr.retry.push({it,due:2});fb((it.pic?it.pic+' ':'')+it.word+' = '+it.label,'bad')}
+ stats();nextTr()}
+
+/* ---------- Memory ---------- */
+let mm={type:'C',count:10,seq:[],ans:[],t0:0,timer:null,idx:0,ps:null};
+const COUNTS={C:[10,20,26,52],N:[10,20,30,40]};
+function renderCounts(){$('mCounts').innerHTML=COUNTS[mm.type].map(n=>`<button data-n="${n}" class="${n===mm.count?'sel':''}">${n}</button>`).join('');
+ $('mCounts').querySelectorAll('button').forEach(b=>b.onclick=()=>{mm.count=+b.dataset.n;renderCounts()});
+ const b=store.get('mbest_'+mm.type+mm.count,null);$('mBest').textContent=b?`Bestzeit (fehlerfrei): ${fmt(b)}`:''}
+function setType(t){mm.type=t;mm.count=COUNTS[t][0];$('mtC').classList.toggle('sel',t==='C');$('mtN').classList.toggle('sel',t==='N');$('mArea').innerHTML='';renderCounts()}
+$('mtC').onclick=()=>setType('C');$('mtN').onclick=()=>setType('N');
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+$('mStart').onclick=()=>{clearInterval(mm.timer);mm.ans=[];mm.idx=0;mm.ps=null;
+ if(mm.type==='C'){const d=[];KS.forEach(s=>{for(let r=0;r<13;r++)d.push(card(s,r))});mm.seq=shuf(d).slice(0,mm.count)}
+ else mm.seq=[...Array(mm.count)].map(()=>String(rnd(10)));
+ mm.t0=Date.now();memShow()};
+function memShow(){const a=$('mArea');
+ if(mm.type==='C'){const it=mm.seq[mm.idx];
+   a.innerHTML=`<div class="center lbl"><span id="mT">0:00</span> · Karte ${mm.idx+1} / ${mm.seq.length}</div>
+   <div class="big" id="mCard" style="cursor:default"><div class="f ${it.red?'red':''}" style="font-size:64px">${it.label}</div><div class="h" id="mW"></div></div>
+   <div class="row c3"><button id="mPrev">Zurück</button><button id="mHint">Wort</button><button id="mNext">Weiter</button></div>
+   <button id="mDone" style="width:100%">Fertig gemerkt</button>`;
+   $('mPrev').onclick=()=>{if(mm.idx>0){mm.idx--;memShow()}};
+   $('mNext').onclick=()=>{if(mm.idx<mm.seq.length-1){mm.idx++;memShow()}};
+   $('mCard').onclick=$('mNext').onclick;
+   $('mHint').onclick=()=>{$('mW').textContent=it.pic+' '+it.word};
+ }else{
+   a.innerHTML=`<div class="center lbl"><span id="mT">0:00</span> · ${mm.seq.length} Ziffern</div>
+   <div class="center" style="font-size:30px;font-weight:600;letter-spacing:2px;line-height:1.8;font-variant-numeric:tabular-nums">${mm.seq.join('').match(/.{1,2}/g).map((p,i)=>`<span style="display:inline-block;margin:0 8px" title="${esc(NW[p]||NW[p[0]]||'')}">${p}</span>`).join('')}</div>
+   <button id="mDone" style="width:100%;margin-top:12px">Fertig gemerkt</button>`;
+ }
+ if(!mm.timer)mm.timer=setInterval(()=>{const e=$('mT');if(e)e.textContent=fmt(Date.now()-mm.t0)},250);
+ $('mT').textContent=fmt(Date.now()-mm.t0);
+ $('mDone').onclick=()=>{clearInterval(mm.timer);mm.timer=null;mm.memTime=Date.now()-mm.t0;memRecall()}}
+function memRecall(){const a=$('mArea');
+ if(mm.type==='C'){
+   a.innerHTML=`<div class="center lbl">Merkzeit ${fmt(mm.memTime)} · Jetzt der Reihe nach eingeben</div>
+   <div id="mGot" class="center" style="min-height:70px"></div>
+   <div class="row c4">${KS.map(s=>`<button data-ps="${s}" class="${mm.ps===s?'sel':''} ${isRed(s)?'red':''}" style="font-size:22px">${SU[s]}</button>`).join('')}</div>
+   <div class="row c5">${RK.map((r,i)=>`<button data-pr="${i}">${r}</button>`).join('')}</div>
+   <div class="fb" id="mFb"></div>
+   <div class="row c2"><button id="mUndo">Rückgängig</button><button id="mCheck">Prüfen</button></div>`;
+   const got=()=>{$('mGot').innerHTML=mm.ans.map(c=>`<span class="mini ${c.red?'red':''}">${c.label}</span>`).join('')+`<div class="lbl">${mm.ans.length} / ${mm.seq.length}</div>`};got();
+   a.querySelectorAll('[data-ps]').forEach(b=>b.onclick=()=>{mm.ps=b.dataset.ps;a.querySelectorAll('[data-ps]').forEach(x=>x.classList.toggle('sel',x===b));$('mFb').textContent=''});
+   a.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{if(!mm.ps){$('mFb').textContent='Wähle zuerst die Farbe.';$('mFb').className='fb bad';return}if(mm.ans.length>=mm.seq.length)return;mm.ans.push(card(mm.ps,+b.dataset.pr));got()});
+   $('mUndo').onclick=()=>{mm.ans.pop();got()};
+   $('mCheck').onclick=()=>{if(mm.ans.length<mm.seq.length){$('mFb').textContent=`Noch ${mm.seq.length-mm.ans.length} Karten eingeben.`;$('mFb').className='fb bad';return}memResult()};
+ }else{
+   a.innerHTML=`<div class="center lbl">Merkzeit ${fmt(mm.memTime)} · Ziffern eingeben</div>
+   <input id="mIn" inputmode="numeric" autocomplete="off" placeholder="${mm.seq.length} Ziffern">
+   <div class="fb" id="mFb"></div><button id="mCheck" style="width:100%">Prüfen</button>`;
+   $('mIn').focus();
+   $('mCheck').onclick=()=>{const v=$('mIn').value.replace(/\D/g,'');if(!v){$('mFb').textContent='Gib zuerst die Ziffern ein.';$('mFb').className='fb bad';return}mm.ans=v.split('');memResult()};
+ }}
+function memResult(){let ok=0;const n=mm.seq.length;let rows='';
+ for(let i=0;i<n;i++){const s=mm.seq[i],g=mm.ans[i];const good=mm.type==='C'?(g&&g.id===s.id):(g===s);if(good)ok++;
+   if(mm.type==='C')rows+=`<tr><td>${i+1}</td><td class="${s.red?'red':''}"><b>${s.label}</b></td><td>${s.pic} ${esc(s.word)}</td><td class="${good?'ok':'bad'}">${good?'✓':(g?g.label:'–')}</td></tr>`}
+ if(mm.type==='N')rows=`<tr><td colspan="4" style="font-size:22px;letter-spacing:2px;font-variant-numeric:tabular-nums">${mm.seq.map((d,i)=>`<span class="${mm.ans[i]===d?'ok':'bad'}">${d}</span>`).join('')}</td></tr>`;
+ const perfect=ok===n,bk='mbest_'+mm.type+n,prev=store.get(bk,null);let rec='';
+ if(perfect&&(!prev||mm.memTime<prev)){store.set(bk,mm.memTime);rec=' · Neue Bestzeit!'}
+ $('mArea').innerHTML=`<div class="center" style="font-size:28px;font-weight:600;margin:10px 0">${ok} / ${n}</div><div class="center lbl">Merkzeit ${fmt(mm.memTime)}${rec}</div><table>${rows}</table>`;
+ renderCounts()}
+
+/* ---------- Liste ---------- */
+let lt='C';
+$('lC').onclick=()=>{lt='C';$('lC').classList.add('sel');$('lN').classList.remove('sel');renderList()};
+$('lN').onclick=()=>{lt='N';$('lN').classList.add('sel');$('lC').classList.remove('sel');renderList()};
+function renderList(){let h='';
+ if(lt==='C')KS.forEach(s=>{h+=`<h2 class="${isRed(s)?'red':''}">${SU[s]} ${({S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'})[s]}</h2><table>`+RK.map((r,i)=>`<tr><td class="${isRed(s)?'red':''}" style="width:56px"><b>${r}${SU[s]}</b></td><td style="width:44px;font-size:24px">${CP[s][i]}</td><td>${esc(CW[s][i])}</td></tr>`).join('')+'</table>'});
+ else{h+=`<h2>Code</h2><table><tr><td>0</td><td>S, Z, ß</td></tr><tr><td>1</td><td>T, D</td></tr><tr><td>2</td><td>N</td></tr><tr><td>3</td><td>M</td></tr><tr><td>4</td><td>R</td></tr><tr><td>5</td><td>L</td></tr><tr><td>6</td><td>Sch, J, weiches Ch</td></tr><tr><td>7</td><td>K, Ck, hartes G, Ch</td></tr><tr><td>8</td><td>F, V, W</td></tr><tr><td>9</td><td>B, P</td></tr><tr><td>–</td><td>Vokale, H, Y = kein Wert · Doppelbuchstaben zählen einmal</td></tr></table>`;
+  h+=`<h2>0–9</h2><table>`+NK1.map(k=>`<tr><td style="width:56px"><b>${k}</b></td><td>${esc(NW[k])}</td></tr>`).join('')+'</table>';
+  h+=`<h2>00–99</h2><table>`+NK2.map(k=>`<tr><td style="width:56px"><b>${k}</b></td><td>${esc(NW[k])}</td></tr>`).join('')+'</table>'}
+ $('lArea').innerHTML=h}
+
+/* ---------- Start ---------- */
+resetTr();renderCounts();
+</script>
+</body>
+</html>
