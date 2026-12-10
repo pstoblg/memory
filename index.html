@@ -54,6 +54,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;bord
   <div id="rPick" class="row c7 hide"></div>
   <div class="lbl">Modus</div>
   <div id="modes" class="row c3"></div>
+  <div id="lyLbl" class="lbl">Ebene</div>
+  <div id="layers" class="row c3"></div>
   <div class="stats"><div class="stat"><small id="s1l">Serie</small><b id="s1">0</b></div><div class="stat"><small id="s2l">Ø Zeit</small><b id="s2">–</b></div></div>
   <div class="big" id="big"></div>
   <div class="fb" id="fb"></div>
@@ -81,16 +83,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;bord
 <script>
 const SU={S:'♠',H:'♥',D:'♦',C:'♣'},KS=['S','H','D','C'];
 const RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-const CW={
-S:['Seide','Sonne','Sumo','Sir','Seil','Sushi','Socke','Sofa','Suppe','Soße','Spade','Screen','Sing'],
-H:['Hut','Hahn','Home','Haar','Hölle','Hash','Heck','Hof','Hupe','Haus','Heart','Halloween','Hering'],
-D:['Ditto','Dino','Damm','Durro','Dill','DJ','Decke','Diva','Dieb','Dose','Diamond','Dream','Ding'],
-C:['Cat','Can','Camo','Chor','Cola','Couch','Cake','Café','Cap','Kasse','Club','Queen','King']};
-const CP={
-S:['🎀','☀️','🤼','🤵','🪢','🍣','🧦','🛋️','🍲','🫗','♠️','🖥️','🎤'],
-H:['🎩','🐓','🏡','💇','😈','🥔','🚗','🚜','📯','🏢','❤️','🎃','🐟'],
-D:['🟣','🦕','🦫','🌵','🌿','🎧','🛌','💃','🦹','🥫','💎','💭','🔔'],
-C:['🐈','🗑️','🪖','🎶','🥤','🪑','🎂','☕','🧢','💰','♣️','👸','🤴']};
 const NW={'0':'See','1':'Tee','2':'Huhn','3':'Oma','4':'Reh','5':'Aal','6':'Schuh','7':'Kuh','8':'Fee','9':'Boa'};
 'Soße Seide Sonne Sumo Zar Seil Sushi Socke Sofa Suppe Tasse Tüte Tanne Dame Tor Tal Dusche Decke Tofu Taube Nase Note Nonne Nemo Narr Nil Nische Nuggi Navi Nabe Maus Made Mähne Mumie Meer Mehl Masche Mücke Möwe Mappe Rose Ratte Rhein Rahm Rohr Rolle Rüsche Rock Riff Raupe Lasso Latte Leine Lama Lore Lolli Lasche Locke Löwe Lupe Jass Schote Schiene Schaum Schere Schal Schischa Jacke Schaf Jeep Käse Kette Kino Kamm Karre Keule Quiche Kakao Kaffee Kappe Vase Watte Föhn Fimo Fähre Wal Fisch Waage Waffe Wabe Bus Bett Bohne Baum Bär Ball Busch Buch Büffet Puppe'.split(' ').forEach((w,i)=>NW[String(i).padStart(2,'0')]=w);
 const NK1=[...Array(10).keys()].map(String),NK2=[...Array(100).keys()].map(i=>String(i).padStart(2,'0'));
@@ -102,6 +94,34 @@ const isRed=s=>s==='H'||s==='D';
 function shuf(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function norm(w){return w.toLowerCase().trim().replace(/ß/g,'s').replace(/ä|ae/g,'a').replace(/ö|oe/g,'o').replace(/ü|ue/g,'u').replace(/[éèê]/g,'e').replace(/[^a-z0-9]/g,'').replace(/(.)\1+/g,'$1')}
 const store={get(k,d){try{const v=localStorage.getItem('mem_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mem_'+k,JSON.stringify(v))}catch(e){}}};
+/* ---------- Lebewesen / Aktion / Objekt (erstes = Standard) ---------- */
+const PAO={
+p:{
+S:['Sid:🦥,Seide:🎀,Stitch:👽,Stuart:🍌','Sonic:🦔,Sonne:☀️,Snoopy:🐶,Santa:🎅,Snorlax:😴','Sumo:🤼,Simba:🦁,Smurf:💙','Sir:🤵,Sauron:👁️,Sora:🗝️,Sirene:🧜‍♀️','Seil:🪢,Sully:👹,Sylvester:🐈‍⬛,Sailor Moon:🌙,Slash:🎸,Slimer:🟢,Salamander:🦎','Sushi:🍣,Seejungfrau:🧜‍♀️,Sushi-Koch:👨‍🍳','Scooby:🐕,Socke:🧦,Sokka:🪃,Sakura:🌸,Skelett:💀','Sofa:🛋️,Sven:🦌,Swan:🦢','SpongeBob:🧽,Suppe:🍲,Spidey:🕷️,Spock:🖖','Soße:🫗,Sasuke:🥷,Sissi:👑,Sasquatch:🦶,Seestern:⭐,Sisyphus:🪨,Susi:🐩','Spade:♠️','Screen:🖥️','Sing:🎤'],
+H:['Hades:🔥,Hut:🎩,Heidi:👧,Hodor:🚪','Hahn:🐓,Han Solo:🔫,Hund:🐕‍🦺','Homer:🍩,Home:🏡,Hamster:🐹,Hummel:🐝','Harry:⚡,Haar:💇,Hermine:📚,Hirsch:🫎','Hulk:💚,Hölle:😈,Hello Kitty:🐱','Hash:🥔,Hijacker:✈️,Hush:🤫,Hashirama:🌳','Hacker:💻,Heck:🚗,Hagrid:🧔,Hook:🪝','Hof:🚜,Hawkeye:🏹,Hufflepuff:🦡,Hofnarr:🃏,Hufschmied:🔨,Howard:🚀','Hippo:🦛,Hupe:📯,Hobbit:💍,Hippie:☮️','Hase:🐇,Haus:🏢,Hose:👖','Heart:❤️','Halloween:🎃','Hering:🐟'],
+D:['Ditto:🟣,Dutt:💁‍♀️,Dodo:🦤','Dino:🦕,Donald:🦆,Düne:🏜️','Dumbo:🐘,Damm:🦫,Dämon:👺','Dora:🎒,Durro:🌵,Drache:🐉,Dracula:🧛','Delfin:🐬,Dill:🌿,Dolly:🐑,Dalai Lama:🙏','DJ:🎧,Dschinni:🧞','Dackel:🌭,Decke:🛌,Dagobert:🪙','Diva:💃','Dieb:🦹,Dobby:🧝','Daisy:🌼,Dose:🥫,Dozent:👨‍🏫,Diesel:💪,Dizzy:🌀,Disney:🏰','Diamond:💎','Dream:💭','Ding:🔔'],
+C:['Cat:🐈','Conan:⚔️,Can:🗑️,Cinderella:👠','Chamäleon:🦎,Camo:🪖,Commander:🎖️,Comedian:🎭,Camper:🏕️,Cameraman:🎥','Crab:🦀,Chor:🎶,Cruella:🐾,Carl:🎈','Clown:🤡,Cola:🥤','Couch:🪑,Cash:🎸,Cujo:🐕','Cake:🎂,Cookie Monster:🍪,Coco:💀,Cockatoo:🦜,Cyclops:👁️','Café:☕,Cowboy:🤠,Caveman:🦴,Chewie:🐻','Captain America:🛡️,Cap:🧢,Capybara:🐹','Cäsar:🏛️,Kasse:💰,Casper:👻','Club:♣️','Queen:👸','King:🤴']},
+a:{
+S:['faulenzt:😴,rutscht aus:🍌,kuschelt:🤗','rennt:💨,rollt sich ein:🌀,sammelt Ringe:💍','rammt:💥,stampft:🦶,wirft zu Boden:🤼','schlägt zum Ritter:⚔️,verbeugt sich:🙇','fesselt:🪢,erschreckt:👹,jagt:🐈‍⬛,schleimt ein:🟢','rollt Sushi:🍣,schwimmt:🧜‍♀️,schneidet:🔪','schnüffelt:👃,frisst Snacks:🦴,flieht:🏃','springt:🦌,schläft:🛌,gleitet:🦢','brät Burger:🍔,lacht:😂,schwingt am Netz:🕸️','giesst:🫗,rollt Stein:🪨,versteckt sich:🦶','gräbt:⛏️','flackert:📺','singt:🎤'],
+H:['zündet an:🔥,wird wütend:😡,hält Tür:🚪','kräht:📢,pickt:🐓,schiesst:🔫','isst Donut:🍩,würgt:😤,schnarcht:💤','zaubert:🪄,fliegt auf Besen:🧹','zertrümmert:💥,brüllt:😠','entführt:✈️,flüstert:🤫,brät:🍳','hackt:⌨️,tippt:💻,angelt:🪝','schiesst Pfeil:🏹,jongliert:🤹,schmiedet:🔨','gähnt:🥱,planscht:💦,hupt:📯','hoppelt:🐇,knabbert:🥕','schlägt:💓','spukt:👻','zappelt:🐟'],
+D:['verwandelt sich:🔄,zerfliesst:🫠','brüllt laut:🦖,stampft:🦶,quakt:🦆','fliegt mit Ohren:🐘,trötet:🎺','erkundet:🗺️,speit Feuer:🐉,beisst:🧛','springt aus Wasser:🐬,pfeift:🎶,meditiert:🙏','scratcht:💿,tanzt:🕺,erfüllt Wunsch:🧞','bellt:🐕,buddelt:🕳️,badet in Geld:🪙','posiert:💅,kreischt:😱','klaut:💰,schleicht:🥷,putzt:🧹','flirtet:😘,doziert:👨‍🏫,dreht sich:🌀','funkelt:✨','träumt:💤','klingelt:🔔'],
+C:['kratzt:🐾,schnurrt:😺,miaut:🐈','kämpft:⚔️,tanzt Walzer:👠','wechselt Farbe:🌈,schnappt mit Zunge:👅,kommandiert:🎖️,filmt:🎥','zwickt:🦀,läuft seitwärts:↔️,stiehlt Welpen:🐾','macht Ballontiere:🎈,stolpert:🤸,spritzt:💦','spielt Gitarre:🎸,knurrt:🐕,liegt rum:🛋️','krümelt:🍪,mampft:😋,singt Ständchen:🎶','wirft Lasso:🤠,brüllt wie Wookiee:🐻,schwingt Keule:🦴','wirft Schild:🛡️,salutiert:🫡','hält Rede:📜,erobert:🏛️,spukt durch Wände:👻','feiert:🪩','winkt:👋','befiehlt:👉']},
+o:{
+S:['Seide:🎀,Eichel:🌰','Sonne:☀️,Ring:💍','Smoothie:🧃,Reis:🍚','Sirup:🍯,Schwert:🗡️','Seil:🪢,Salami:🍕','Sushi:🍣,Sichel:🌙','Socke:🧦,Scooby-Snack:🍪','Safe:🔐,Sofa:🛋️','Spatel:🍳,Suppe:🍲','Soße:🫗,Stein:🪨','Spaten:🪏','Fernseher:📺','Mikrofon:🎙️'],
+H:['Hut:🎩,Fackel:🔥','Honig:🍯,Ei:🥚','Home:🏡,Donut:🍩','Haar:💇,Zauberstab:🪄','Helm:⛑️,Hölle:😈','Hashtag:#️⃣,Hash Brown:🥔','Heck:🚗,Laptop:💻','Hufeisen:🧲,Hof:🚜,Pfeil:🏹','Hupe:📯','Hose:👖,Haus:🏢,Karotte:🥕','Herz:❤️','Kürbis:🎃','Netz:🥅'],
+D:['Dattel:🌴,Dutt:💁‍♀️','Dynamit:🧨,Düne:🏜️','Dampflok:🚂,Damm:🦫','Drohne:🚁,Durro:🌵,Rucksack:🎒','Dolch:🗡️,Dill:🌿','Dusche:🚿,Plattenspieler:💿','Decke:🛌,Wurst:🌭','Duftkerze:🕯️,Diwan:🛋️','Dübel:🔩,Geldsack:💰','Dose:🥫,Blume:🌼','Diamant:💎','Kissen:🛏️','Glocke:🔔'],
+C:['Cutter:🔪,Wollknäuel:🧶','Canoe:🛶,Can:🗑️','Camera:📷,Camo:🪖','Croissant:🥐,Chor:🎶','Cola:🥤,Luftballon:🎈','Cashew:🥜,Couch:🪑','Cake:🎂,Cookie:🍪','Café:☕,Lasso:🤠','Cap:🧢,Schild:🛡️','Cassette:📼,Kasse:💰','Keule:🏏','Krone:👑','Thron:🏰']}};
+const LN={p:'Lebewesen',a:'Aktion',o:'Objekt'},LK=['p','a','o'];
+LK.forEach(x=>KS.forEach(s=>PAO[x][s]=PAO[x][s].map(t=>t.split(',').map(y=>y.split(':')))));
+let SEL=store.get('sel3',null);
+if(!SEL){SEL={p:{},a:{},o:{}};const ov=store.get('ov',{});Object.keys(ov).forEach(id=>SEL.p[id]=ov[id][0])}
+function cur(x,s,r){const l=PAO[x][s][r],w=SEL[x][s+r];return l.find(e=>e[0]===w)||l[0]}
+let LAYER=store.get('layer','p');
+const CW={},CP={};
+function applyLayer(){KS.forEach(s=>{CW[s]=[];CP[s]=[];for(let r=0;r<13;r++){const [w,e]=cur(LAYER,s,r);CW[s][r]=w;CP[s][r]=e}})}
+applyLayer();
+const paoTxt=(s,r)=>LK.map(x=>cur(x,s,r).slice().reverse().join(' ')).join(' · ');
+
 function card(s,r){return{kind:'c',s,r,id:s+r,label:RK[r]+SU[s],red:isRed(s),word:CW[s][r],pic:CP[s][r]}}
 function num(n){return{kind:'n',id:n,label:n,red:false,word:NW[n],pic:''}}
 
@@ -133,7 +153,10 @@ function renderSets(){
  $('modes').innerHTML=MODES.map(([k,l])=>`<button data-m="${k}" class="${k===tr.mode?'sel':''}" style="font-size:13px">${k==='pick'&&isNum()?'Wort → Zahl':k==='type'&&isNum()?'Zahl → Wort':l}</button>`).join('');
  $('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{tr.mode=b.dataset.m;store.set('mode',tr.mode);resetTr()});
 }
-function resetTr(){tr.deck=[];tr.retry=[];tr.cur=null;tr.streak=0;tr.times=[];tr.ok=0;tr.no=0;$('fb').textContent='';renderSets();stats();nextTr()}
+function renderLayers(){const hide=isNum();$('layers').classList.toggle('hide',hide);$('lyLbl').classList.toggle('hide',hide);
+ $('layers').innerHTML=LK.map(x=>`<button data-l="${x}" class="${x===LAYER?'sel':''}" style="font-size:13px">${LN[x]}</button>`).join('');
+ $('layers').querySelectorAll('button').forEach(b=>b.onclick=()=>{LAYER=b.dataset.l;store.set('layer',LAYER);applyLayer();resetTr()})}
+function resetTr(){renderLayers();tr.deck=[];tr.retry=[];tr.cur=null;tr.streak=0;tr.times=[];tr.ok=0;tr.no=0;$('fb').textContent='';renderSets();stats();nextTr()}
 function stats(){const f=tr.mode==='flash';$('s1l').textContent=f?'Gewusst':'Serie';$('s2l').textContent=f?'Nochmal':'Ø Zeit';
  $('s1').textContent=f?tr.ok:tr.streak;$('s2').textContent=f?tr.no:(tr.times.length?(tr.times.reduce((a,c)=>a+c,0)/tr.times.length).toFixed(2)+' s':'–')}
 function draw(){let c;if(tr.retry.length&&tr.retry[0].due<=0)c=tr.retry.shift().it;else{if(!tr.deck.length){tr.deck=shuf(items());if(tr.cur&&tr.deck.length>1&&tr.deck[tr.deck.length-1].id===tr.cur.id)tr.deck.unshift(tr.deck.pop())}c=tr.deck.pop()}
@@ -199,7 +222,7 @@ function memShow(){const a=$('mArea');
    $('mPrev').onclick=()=>{if(mm.idx>0){mm.idx--;memShow()}};
    $('mNext').onclick=()=>{if(mm.idx<mm.seq.length-1){mm.idx++;memShow()}};
    $('mCard').onclick=$('mNext').onclick;
-   $('mHint').onclick=()=>{$('mW').textContent=it.pic+' '+it.word};
+   $('mHint').onclick=()=>{$('mW').textContent=paoTxt(it.s,it.r)};
  }else{
    a.innerHTML=`<div class="center lbl"><span id="mT">0:00</span> · ${mm.seq.length} Ziffern</div>
    <div class="center" style="font-size:30px;font-weight:600;letter-spacing:2px;line-height:1.8;font-variant-numeric:tabular-nums">${mm.seq.join('').match(mm.set==='N2'?/.{1,2}/g:/./g).map((p,i)=>`<span style="display:inline-block;margin:0 8px" title="${esc(NW[p]||NW[p[0]]||'')}">${p}</span>`).join('')}</div>
@@ -230,7 +253,7 @@ function memRecall(){const a=$('mArea');
  }}
 function memResult(){let ok=0;const n=mm.seq.length;let rows='';
  for(let i=0;i<n;i++){const s=mm.seq[i],g=mm.ans[i];const good=mm.type==='C'?(g&&g.id===s.id):(g===s);if(good)ok++;
-   if(mm.type==='C')rows+=`<tr><td>${i+1}</td><td class="${s.red?'red':''}"><b>${s.label}</b></td><td>${s.pic} ${esc(s.word)}</td><td class="${good?'ok':'bad'}">${good?'✓':(g?g.label:'–')}</td></tr>`}
+   if(mm.type==='C')rows+=`<tr><td>${i+1}</td><td class="${s.red?'red':''}"><b>${s.label}</b></td><td style="font-size:13px">${esc(paoTxt(s.s,s.r))}</td><td class="${good?'ok':'bad'}">${good?'✓':(g?g.label:'–')}</td></tr>`}
  if(mm.type==='N')rows=`<tr><td colspan="4" style="font-size:22px;letter-spacing:2px;font-variant-numeric:tabular-nums">${mm.seq.map((d,i)=>`<span class="${mm.ans[i]===d?'ok':'bad'}">${d}</span>`).join('')}</td></tr>`;
  const perfect=ok===n,bk=bestKey(),prev=store.get(bk,null);let rec='';
  if(perfect&&(!prev||mm.memTime<prev)){store.set(bk,mm.memTime);rec=' · Neue Bestzeit!'}
@@ -238,26 +261,20 @@ function memResult(){let ok=0;const n=mm.seq.length;let rows='';
  renderCounts()}
 
 
-/* ---------- Alternativen (Auswahl-Tab) ---------- */
-const ALT={
-S:['Stitch:👽,Sid:🦥,Stuart:🍌','Snoopy:🐶,Sonic:🦔,Santa:🎅,Snorlax:😴','Simba:🦁,Smurf:💙','Sauron:👁️,Sora:🗝️,Sirene:🧜‍♀️','Sully:👹,Salamander:🦎','','Scooby:🐕,Sokka:🪃,Sakura:🌸,Skelett:💀','Sven:🦌,Swan:🦢','SpongeBob:🧽,Spidey:🕷️,Spock:🖖','Sasuke:🥷,Sissi:👑'],
-H:['Heidi:👧,Hodor:🚪,Hades:🔥','Han Solo:🔫,Hund:🐕‍🦺','Homer:🍩,Hamster:🐹,Hummel:🐝','Harry:⚡,Hermine:📚,Hirsch:🫎','Hulk:💚,Hello Kitty:🐱','','Hagrid:🧔,Hook:🪝,Hacker:💻','Hawkeye:🏹,Hufflepuff:🦡','Hobbit:💍,Hippo:🦛,Hippie:☮️','Hase:🐇,Hose:👖'],
-D:['Dutt:💁‍♀️,Dodo:🦤','Donald:🦆,Düne:🏜️','Dumbo:🐘,Dämon:👺','Dora:🎒,Drache:🐉,Dracula:🧛','Dolly:🐑,Dalai Lama:🙏,Delfin:🐬','Dschinni:🧞','Dagobert:🪙,Dackel:🌭','','Dobby:🧝','Daisy:🌼'],
-C:['','Conan:⚔️,Cinderella:👠','Chamäleon:🦎','Cruella:🐾,Carl:🎈,Crab:🦀','Clown:🤡','','Cookie Monster:🍪','Chewie:🐻','Captain America:🛡️,Capybara:🐹','Casper:👻,Cäsar:🏛️']};
-const ORIG={};KS.forEach(s=>{ORIG[s]=[];for(let r=0;r<10;r++){ORIG[s][r]=[[CW[s][r],CP[s][r]]].concat(ALT[s][r]?ALT[s][r].split(',').map(x=>x.split(':')):[])}});
-let OV=store.get('ov',{}),MORE=store.get('more',[]);
-Object.keys(OV).forEach(id=>{const s=id[0],r=+id.slice(1);CW[s][r]=OV[id][0];CP[s][r]=OV[id][1]});
-function pickAlt(s,r,i){const [w,e]=ORIG[s][r][i];CW[s][r]=w;CP[s][r]=e;if(i===0)delete OV[s+r];else OV[s+r]=[w,e];store.set('ov',OV);renderList()}
-function altSummary(){const a=[],m=[];KS.forEach(s=>{for(let r=0;r<10;r++){const id=s+r;if(OV[id])a.push(RK[r]+SU[s]+' '+OV[id][0]);if(MORE.includes(id))m.push(RK[r]+SU[s])}});
- return 'Meine Auswahl: '+(a.join(', ')||'keine Änderung')+(m.length?'\nBitte mehr Vorschläge für: '+m.join(', '):'')}
-function renderAlt(){let h=`<div class="lbl">Tippe pro Karte das Wort an, das du willst – gilt sofort im Training und Memory. „＋ mehr“ markiert Karten, für die du mehr Vorschläge willst.</div><button id="aCopy" style="width:100%">Auswahl kopieren (für den Chat)</button><div class="fb" id="aFb"></div>`;
+/* ---------- Auswahl-Tab ---------- */
+let MORE=store.get('more3',[]),AL=store.get('alay','p');
+function altSummary(){const out=[];LK.forEach(x=>{const a=[],m=[];KS.forEach(s=>{for(let r=0;r<13;r++){const id=s+r,w=SEL[x][id];if(w&&w!==PAO[x][s][r][0][0])a.push(RK[r]+SU[s]+' '+w);if(MORE.includes(x+id))m.push(RK[r]+SU[s])}});
+ if(a.length)out.push(LN[x]+': '+a.join(', '));if(m.length)out.push('Mehr Vorschläge '+LN[x]+': '+m.join(', '))});return out.join('\n')||'Keine Änderungen'}
+function renderAlt(){let h=`<div class="row c3">${LK.map(x=>`<button data-al="${x}" class="${x===AL?'sel':''}">${LN[x]}</button>`).join('')}</div>
+ <div class="lbl">Tippe pro Karte an, was du willst – gilt sofort. „＋ mehr“ markiert Karten, für die du mehr Vorschläge willst.</div><button id="aCopy" style="width:100%">Auswahl kopieren (für den Chat)</button><div class="fb" id="aFb"></div>`;
  KS.forEach(s=>{h+=`<h2 class="${isRed(s)?'red':''}">${SU[s]} ${({S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'})[s]}</h2>`;
-  for(let r=0;r<10;r++){const id=s+r;h+=`<div class="ah"><b class="${isRed(s)?'red':''}">${RK[r]}${SU[s]}</b><span>${CP[s][r]} ${esc(CW[s][r])}</span></div><div class="alt">`+
-   ORIG[s][r].map(([w,e],i)=>`<button data-a="${id}:${i}" class="${CW[s][r]===w?'sel':''}">${e} ${esc(w)}</button>`).join('')+
-   `<button data-m="${id}" class="${MORE.includes(id)?'sel':''}">＋ mehr</button></div>`}});
+  for(let r=0;r<13;r++){const id=s+r,c=cur(AL,s,r);h+=`<div class="ah"><b class="${isRed(s)?'red':''}">${RK[r]}${SU[s]}</b><span class="lbl" style="margin:0">${esc(paoTxt(s,r))}</span></div><div class="alt">`+
+   PAO[AL][s][r].map(([w,e],i)=>`<button data-a="${id}:${i}" class="${c[0]===w?'sel':''}">${e} ${esc(w)}</button>`).join('')+
+   `<button data-m="${AL+id}" class="${MORE.includes(AL+id)?'sel':''}">＋ mehr</button></div>`}});
  $('lArea').innerHTML=h;
- $('lArea').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,i]=b.dataset.a.split(':');pickAlt(id[0],+id.slice(1),+i)});
- $('lArea').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const id=b.dataset.m;MORE=MORE.includes(id)?MORE.filter(x=>x!==id):[...MORE,id];store.set('more',MORE);renderList()});
+ $('lArea').querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{AL=b.dataset.al;store.set('alay',AL);renderList()});
+ $('lArea').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,i]=b.dataset.a.split(':');const s=id[0],r=+id.slice(1);SEL[AL][id]=PAO[AL][s][r][+i][0];store.set('sel3',SEL);applyLayer();renderList()});
+ $('lArea').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const id=b.dataset.m;MORE=MORE.includes(id)?MORE.filter(x=>x!==id):[...MORE,id];store.set('more3',MORE);renderList()});
  $('aCopy').onclick=()=>{const t=altSummary();const done=()=>{$('aFb').textContent='Kopiert – jetzt im Chat einfügen.';$('aFb').className='fb ok'};
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>fallback(t));else fallback(t);
   function fallback(t){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){$('aFb').textContent=t}ta.remove()}}}
@@ -267,7 +284,7 @@ let lt='C';
 const setLt=t=>{lt=t;['lC','lN','lA'].forEach(x=>$(x).classList.toggle('sel',x==='l'+t));renderList()};
 $('lC').onclick=()=>setLt('C');$('lN').onclick=()=>setLt('N');$('lA').onclick=()=>setLt('A');
 function renderList(){if(lt==='A')return renderAlt();let h='';
- if(lt==='C')KS.forEach(s=>{h+=`<h2 class="${isRed(s)?'red':''}">${SU[s]} ${({S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'})[s]}</h2><table>`+RK.map((r,i)=>`<tr><td class="${isRed(s)?'red':''}" style="width:56px"><b>${r}${SU[s]}</b></td><td style="width:44px;font-size:24px">${CP[s][i]}</td><td>${esc(CW[s][i])}</td></tr>`).join('')+'</table>'});
+ if(lt==='C')KS.forEach(s=>{h+=`<h2 class="${isRed(s)?'red':''}">${SU[s]} ${({S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'})[s]}</h2><table>`+RK.map((r,i)=>`<tr><td class="${isRed(s)?'red':''}" style="width:56px"><b>${r}${SU[s]}</b></td><td>${LK.map(x=>{const [w,e]=cur(x,s,i);return `<div>${e} ${esc(w)}</div>`}).join('')}</td></tr>`).join('')+'</table>'});
  else{h+=`<h2>Code</h2><table><tr><td>0</td><td>S, Z, ß</td></tr><tr><td>1</td><td>T, D</td></tr><tr><td>2</td><td>N</td></tr><tr><td>3</td><td>M</td></tr><tr><td>4</td><td>R</td></tr><tr><td>5</td><td>L</td></tr><tr><td>6</td><td>Sch, J, weiches Ch</td></tr><tr><td>7</td><td>K, Ck, hartes G, Ch</td></tr><tr><td>8</td><td>F, V, W</td></tr><tr><td>9</td><td>B, P</td></tr><tr><td>–</td><td>Vokale, H, Y = kein Wert · Doppelbuchstaben zählen einmal</td></tr></table>`;
   h+=`<h2>0–9</h2><table>`+NK1.map(k=>`<tr><td style="width:56px"><b>${k}</b></td><td>${esc(NW[k])}</td></tr>`).join('')+'</table>';
   h+=`<h2>00–99</h2><table>`+NK2.map(k=>`<tr><td style="width:56px"><b>${k}</b></td><td>${esc(NW[k])}</td></tr>`).join('')+'</table>'}
