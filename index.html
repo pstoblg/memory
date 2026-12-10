@@ -42,6 +42,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;bord
 .mini{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:60px;border:1px solid var(--bd);border-radius:8px;background:var(--card);margin:3px;font-weight:600;font-size:17px}
 .center{text-align:center}
 .hide{display:none!important}
+.alt{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.alt button{min-height:40px;font-size:15px}
+.ah{display:flex;align-items:baseline;gap:8px;margin-top:10px}.ah b{min-width:40px}
 </style>
 </head>
 <body>
@@ -70,7 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;bord
 </section>
 
 <section id="tList" class="hide">
-  <div class="row c2"><button id="lC" class="sel">Karten</button><button id="lN">Zahlen</button></div>
+  <div class="row c3"><button id="lC" class="sel">Karten</button><button id="lN">Zahlen</button><button id="lA">Auswahl</button></div>
   <div id="lArea"></div>
 </section>
 </main>
@@ -235,11 +237,36 @@ function memResult(){let ok=0;const n=mm.seq.length;let rows='';
  $('mArea').innerHTML=`<div class="center" style="font-size:28px;font-weight:600;margin:10px 0">${ok} / ${n}</div><div class="center lbl">Merkzeit ${fmt(mm.memTime)}${rec}</div><table>${rows}</table>`;
  renderCounts()}
 
+
+/* ---------- Alternativen (Auswahl-Tab) ---------- */
+const ALT={
+S:['Stitch:👽,Sid:🦥,Stuart:🍌','Snoopy:🐶,Sonic:🦔,Santa:🎅,Snorlax:😴','Simba:🦁,Smurf:💙','Sauron:👁️,Sora:🗝️,Sirene:🧜‍♀️','Sully:👹,Salamander:🦎','','Scooby:🐕,Sokka:🪃,Sakura:🌸,Skelett:💀','Sven:🦌,Swan:🦢','SpongeBob:🧽,Spidey:🕷️,Spock:🖖','Sasuke:🥷,Sissi:👑'],
+H:['Heidi:👧,Hodor:🚪,Hades:🔥','Han Solo:🔫,Hund:🐕‍🦺','Homer:🍩,Hamster:🐹,Hummel:🐝','Harry:⚡,Hermine:📚,Hirsch:🫎','Hulk:💚,Hello Kitty:🐱','','Hagrid:🧔,Hook:🪝,Hacker:💻','Hawkeye:🏹,Hufflepuff:🦡','Hobbit:💍,Hippo:🦛,Hippie:☮️','Hase:🐇,Hose:👖'],
+D:['Dutt:💁‍♀️,Dodo:🦤','Donald:🦆,Düne:🏜️','Dumbo:🐘,Dämon:👺','Dora:🎒,Drache:🐉,Dracula:🧛','Dolly:🐑,Dalai Lama:🙏,Delfin:🐬','Dschinni:🧞','Dagobert:🪙,Dackel:🌭','','Dobby:🧝','Daisy:🌼'],
+C:['','Conan:⚔️,Cinderella:👠','Chamäleon:🦎','Cruella:🐾,Carl:🎈,Crab:🦀','Clown:🤡','','Cookie Monster:🍪','Chewie:🐻','Captain America:🛡️,Capybara:🐹','Casper:👻,Cäsar:🏛️']};
+const ORIG={};KS.forEach(s=>{ORIG[s]=[];for(let r=0;r<10;r++){ORIG[s][r]=[[CW[s][r],CP[s][r]]].concat(ALT[s][r]?ALT[s][r].split(',').map(x=>x.split(':')):[])}});
+let OV=store.get('ov',{}),MORE=store.get('more',[]);
+Object.keys(OV).forEach(id=>{const s=id[0],r=+id.slice(1);CW[s][r]=OV[id][0];CP[s][r]=OV[id][1]});
+function pickAlt(s,r,i){const [w,e]=ORIG[s][r][i];CW[s][r]=w;CP[s][r]=e;if(i===0)delete OV[s+r];else OV[s+r]=[w,e];store.set('ov',OV);renderList()}
+function altSummary(){const a=[],m=[];KS.forEach(s=>{for(let r=0;r<10;r++){const id=s+r;if(OV[id])a.push(RK[r]+SU[s]+' '+OV[id][0]);if(MORE.includes(id))m.push(RK[r]+SU[s])}});
+ return 'Meine Auswahl: '+(a.join(', ')||'keine Änderung')+(m.length?'\nBitte mehr Vorschläge für: '+m.join(', '):'')}
+function renderAlt(){let h=`<div class="lbl">Tippe pro Karte das Wort an, das du willst – gilt sofort im Training und Memory. „＋ mehr“ markiert Karten, für die du mehr Vorschläge willst.</div><button id="aCopy" style="width:100%">Auswahl kopieren (für den Chat)</button><div class="fb" id="aFb"></div>`;
+ KS.forEach(s=>{h+=`<h2 class="${isRed(s)?'red':''}">${SU[s]} ${({S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'})[s]}</h2>`;
+  for(let r=0;r<10;r++){const id=s+r;h+=`<div class="ah"><b class="${isRed(s)?'red':''}">${RK[r]}${SU[s]}</b><span>${CP[s][r]} ${esc(CW[s][r])}</span></div><div class="alt">`+
+   ORIG[s][r].map(([w,e],i)=>`<button data-a="${id}:${i}" class="${CW[s][r]===w?'sel':''}">${e} ${esc(w)}</button>`).join('')+
+   `<button data-m="${id}" class="${MORE.includes(id)?'sel':''}">＋ mehr</button></div>`}});
+ $('lArea').innerHTML=h;
+ $('lArea').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const [id,i]=b.dataset.a.split(':');pickAlt(id[0],+id.slice(1),+i)});
+ $('lArea').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const id=b.dataset.m;MORE=MORE.includes(id)?MORE.filter(x=>x!==id):[...MORE,id];store.set('more',MORE);renderList()});
+ $('aCopy').onclick=()=>{const t=altSummary();const done=()=>{$('aFb').textContent='Kopiert – jetzt im Chat einfügen.';$('aFb').className='fb ok'};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>fallback(t));else fallback(t);
+  function fallback(t){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){$('aFb').textContent=t}ta.remove()}}}
+
 /* ---------- Liste ---------- */
 let lt='C';
-$('lC').onclick=()=>{lt='C';$('lC').classList.add('sel');$('lN').classList.remove('sel');renderList()};
-$('lN').onclick=()=>{lt='N';$('lN').classList.add('sel');$('lC').classList.remove('sel');renderList()};
-function renderList(){let h='';
+const setLt=t=>{lt=t;['lC','lN','lA'].forEach(x=>$(x).classList.toggle('sel',x==='l'+t));renderList()};
+$('lC').onclick=()=>setLt('C');$('lN').onclick=()=>setLt('N');$('lA').onclick=()=>setLt('A');
+function renderList(){if(lt==='A')return renderAlt();let h='';
  if(lt==='C')KS.forEach(s=>{h+=`<h2 class="${isRed(s)?'red':''}">${SU[s]} ${({S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'})[s]}</h2><table>`+RK.map((r,i)=>`<tr><td class="${isRed(s)?'red':''}" style="width:56px"><b>${r}${SU[s]}</b></td><td style="width:44px;font-size:24px">${CP[s][i]}</td><td>${esc(CW[s][i])}</td></tr>`).join('')+'</table>'});
  else{h+=`<h2>Code</h2><table><tr><td>0</td><td>S, Z, ß</td></tr><tr><td>1</td><td>T, D</td></tr><tr><td>2</td><td>N</td></tr><tr><td>3</td><td>M</td></tr><tr><td>4</td><td>R</td></tr><tr><td>5</td><td>L</td></tr><tr><td>6</td><td>Sch, J, weiches Ch</td></tr><tr><td>7</td><td>K, Ck, hartes G, Ch</td></tr><tr><td>8</td><td>F, V, W</td></tr><tr><td>9</td><td>B, P</td></tr><tr><td>–</td><td>Vokale, H, Y = kein Wert · Doppelbuchstaben zählen einmal</td></tr></table>`;
   h+=`<h2>0–9</h2><table>`+NK1.map(k=>`<tr><td style="width:56px"><b>${k}</b></td><td>${esc(NW[k])}</td></tr>`).join('')+'</table>';
