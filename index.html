@@ -33,7 +33,7 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 .big .f{font-size:54px;font-weight:600;line-height:1.1}.big .p{font-size:70px;line-height:1.1}.big .w{font-size:24px;font-weight:600}.big .h{font-size:13px;color:var(--tx2)}
 .fb{min-height:24px;text-align:center;font-size:15px;margin:6px 0}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;border-radius:0;min-height:60px;background:none;color:var(--tx2);font-size:14px}
 nav button.on{color:var(--acc);font-weight:600}
 h2{font-size:18px;margin:14px 0 6px}
@@ -77,8 +77,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;bord
   <div class="row c3"><button id="lC" class="sel">Karten</button><button id="lN">Zahlen</button><button id="lA">Auswahl</button></div>
   <div id="lArea"></div>
 </section>
+
+<section id="tStat" class="hide"><div id="sArea"></div></section>
 </main>
-<nav><button id="nT" class="on">Training</button><button id="nM">Memory</button><button id="nL">Liste</button></nav>
+<nav><button id="nT" class="on">Training</button><button id="nM">Memory</button><button id="nL">Liste</button><button id="nS">Statistik</button></nav>
 
 <script>
 const SU={S:'♠',H:'♥',D:'♦',C:'♣'},KS=['S','H','D','C'];
@@ -126,8 +128,8 @@ function card(s,r){return{kind:'c',s,r,id:s+r,label:RK[r]+SU[s],red:isRed(s),wor
 function num(n){return{kind:'n',id:n,label:n,red:false,word:NW[n],pic:''}}
 
 /* ---------- Navigation ---------- */
-const tabs={nT:'tTrain',nM:'tMem',nL:'tList'};
-Object.keys(tabs).forEach(b=>$(b).onclick=()=>{Object.keys(tabs).forEach(x=>{$(x).classList.toggle('on',x===b);$(tabs[x]).classList.toggle('hide',x!==b)});if(b==='nL')renderList()});
+const tabs={nT:'tTrain',nM:'tMem',nL:'tList',nS:'tStat'};
+Object.keys(tabs).forEach(b=>$(b).onclick=()=>{Object.keys(tabs).forEach(x=>{$(x).classList.toggle('on',x===b);$(tabs[x]).classList.toggle('hide',x!==b)});curTab=b[1];if(b==='nL')renderList();if(b==='nS')renderStats()});
 
 /* ---------- Training ---------- */
 const SETS=[['S','♠'],['H','♥'],['D','♦'],['C','♣'],['B','Bilder'],['A','Alle 52'],['N1','Zahlen 0–9'],['N2','Zahlen 00–99'],['R','Höhen']];
@@ -175,7 +177,7 @@ function nextTr(){const it=tr.cur=draw();tr.flipped=false;tr.ps=null;const big=$
    big.innerHTML=front(it)+`<div class="h" style="margin-top:8px">Tippen zum Umdrehen</div>`;$('ans').innerHTML='';
    big.onclick=()=>{if(tr.flipped)return;tr.flipped=true;big.innerHTML=front(it)+(it.pic?`<div class="p" style="font-size:48px">${it.pic}</div>`:'')+`<div class="w">${esc(it.word)}</div>`;
      $('ans').innerHTML=`<div class="row c2"><button id="bad" class="bad">Nochmal</button><button id="good" class="ok">Gewusst</button></div>`;
-     $('good').onclick=()=>{tr.ok++;stats();nextTr()};$('bad').onclick=()=>{tr.no++;tr.retry.push({it,due:2});stats();nextTr()}};
+     $('good').onclick=()=>{logTr(it,1,performance.now()-tr.t);tr.ok++;stats();nextTr()};$('bad').onclick=()=>{logTr(it,0,performance.now()-tr.t);tr.no++;tr.retry.push({it,due:2});stats();nextTr()}};
  }
  tr.t=performance.now()}
 function renderPick(){const it=tr.cur;
@@ -189,7 +191,7 @@ function renderPick(){const it=tr.cur;
  $('ans').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>result(b.dataset.id===it.id))}
 function checkType(){const v=$('inp').value;if(!v.trim()){fb('Tippe zuerst ein Wort.','bad');return}result(norm(v)===norm(tr.cur.word))}
 function fb(t,c){$('fb').textContent=t;$('fb').className='fb '+(c||'')}
-function result(ok){const dt=(performance.now()-tr.t)/1000,it=tr.cur;
+function result(ok){const dt=(performance.now()-tr.t)/1000,it=tr.cur;logTr(it,ok,dt*1000);
  if(ok){tr.streak++;tr.times.push(dt);if(tr.times.length>20)tr.times.shift();fb('Richtig · '+dt.toFixed(2)+' s','ok');
    const bk='best_'+tr.set+'_'+tr.mode;if(tr.streak>store.get(bk,0))store.set(bk,tr.streak)}
  else{tr.streak=0;tr.retry.push({it,due:2});fb((it.pic?it.pic+' ':'')+it.word+' = '+it.label,'bad')}
@@ -231,7 +233,7 @@ function memShow(){const a=$('mArea');
  if(!mm.timer)mm.timer=setInterval(()=>{const e=$('mT');if(e)e.textContent=fmt(Date.now()-mm.t0)},250);
  $('mT').textContent=fmt(Date.now()-mm.t0);
  $('mDone').onclick=()=>{clearInterval(mm.timer);mm.timer=null;mm.memTime=Date.now()-mm.t0;memRecall()}}
-function memRecall(){const a=$('mArea');
+function memRecall(){const a=$('mArea');mm.r0=Date.now();
  if(mm.type==='C'){
    a.innerHTML=`<div class="center lbl">Merkzeit ${fmt(mm.memTime)} · Jetzt der Reihe nach eingeben</div>
    <div id="mGot" class="center" style="min-height:70px"></div>
@@ -255,6 +257,7 @@ function memResult(){let ok=0;const n=mm.seq.length;let rows='';
  for(let i=0;i<n;i++){const s=mm.seq[i],g=mm.ans[i];const good=mm.type==='C'?(g&&g.id===s.id):(g===s);if(good)ok++;
    if(mm.type==='C')rows+=`<tr><td>${i+1}</td><td class="${s.red?'red':''}"><b>${s.label}</b></td><td style="font-size:13px">${esc(paoTxt(s.s,s.r))}</td><td class="${good?'ok':'bad'}">${good?'✓':(g?g.label:'–')}</td></tr>`}
  if(mm.type==='N')rows=`<tr><td colspan="4" style="font-size:22px;letter-spacing:2px;font-variant-numeric:tabular-nums">${mm.seq.map((d,i)=>`<span class="${mm.ans[i]===d?'ok':'bad'}">${d}</span>`).join('')}</td></tr>`;
+ logEv(['m',Date.now(),mm.set,n,mm.memTime,Date.now()-mm.r0,ok,mm.type==='C'?mm.seq.filter((x,i)=>!(mm.ans[i]&&mm.ans[i].id===x.id)).map(x=>x.id).join(' '):'',mm.set==='R'?RANKS.map(i=>RK[i]).join(''):'']);
  const perfect=ok===n,bk=bestKey(),prev=store.get(bk,null);let rec='';
  if(perfect&&(!prev||mm.memTime<prev)){store.set(bk,mm.memTime);rec=' · Neue Bestzeit!'}
  $('mArea').innerHTML=`<div class="center" style="font-size:28px;font-weight:600;margin:10px 0">${ok} / ${n}</div><div class="center lbl">Merkzeit ${fmt(mm.memTime)}${rec}</div><table>${rows}</table>`;
@@ -290,7 +293,69 @@ function renderList(){if(lt==='A')return renderAlt();let h='';
   h+=`<h2>00–99</h2><table>`+NK2.map(k=>`<tr><td style="width:56px"><b>${k}</b></td><td>${esc(NW[k])}</td></tr>`).join('')+'</table>'}
  $('lArea').innerHTML=h}
 
+/* ---------- Tracking ---------- */
+let LOG=store.get('log',[]),ACT=store.get('act',{});
+const dayKey=ts=>new Date(ts).toLocaleDateString('sv');
+function logEv(e){LOG.push(e);if(LOG.length>50000)LOG=LOG.slice(-50000);store.set('log',LOG)}
+function logTr(it,ok,ms){logEv(['t',Date.now(),tr.set,tr.mode,it.kind==='c'?LAYER:'-',it.id,ok?1:0,Math.round(ms)])}
+let lastIn=Date.now(),curTab='T';
+['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev,()=>lastIn=Date.now(),true));
+setInterval(()=>{if(document.hidden)return;if(Date.now()-lastIn>60000&&!mm.timer)return;
+ const d=dayKey(Date.now());ACT[d]=ACT[d]||{};ACT[d][curTab]=(ACT[d][curTab]||0)+5000;store.set('act',ACT)},5000);
+
+/* ---------- Statistik ---------- */
+const fmtD=ms=>{if(ms<60000)return Math.round(ms/1000)+' s';const m=Math.round(ms/60000);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
+const pct=(a,b)=>b?Math.round(100*a/b)+' %':'–';
+const idLabel=id=>/^[SHDC]\d+$/.test(id)?RK[+id.slice(1)]+SU[id[0]]:id;
+const setName=k=>(SETS.find(x=>x[0]===k)||[k,k])[1];
+const modeName=k=>({pick:'Bild→Karte',type:'Karte→Wort',flash:'Flashcards'})[k]||k;
+function agg(evs){const a={n:0,ok:0,ms:0};evs.forEach(e=>{a.n++;a.ok+=e[6];a.ms+=e[7]});return a}
+function actSum(days){let s=0;days.forEach(d=>{const x=ACT[d];if(x)Object.values(x).forEach(v=>s+=v)});return s}
+function renderStats(){const now=Date.now(),today=dayKey(now),tr_=LOG.filter(e=>e[0]==='t'),mmE=LOG.filter(e=>e[0]==='m');
+ const last7=[...Array(7)].map((_,i)=>dayKey(now-i*864e5));
+ const box=(title,evs,days,runs)=>{const a=agg(evs);return `<div class="stat"><small>${title}</small><b>${fmtD(actSum(days))}</b><div class="lbl" style="margin:2px 0 0">${a.n} Antworten · ${pct(a.ok,a.n)} richtig<br>Ø ${a.n?(a.ms/a.n/1000).toFixed(2)+' s':'–'} · ${runs} Memory</div></div>`};
+ let h=`<div class="stats">`+box('Heute',tr_.filter(e=>dayKey(e[1])===today),[today],mmE.filter(e=>dayKey(e[1])===today).length)+
+  box('7 Tage',tr_.filter(e=>last7.includes(dayKey(e[1]))),last7,mmE.filter(e=>last7.includes(dayKey(e[1]))).length)+`</div>`+
+  `<div class="stats" style="grid-template-columns:1fr">`+box('Gesamt',tr_,Object.keys(ACT),mmE.length)+`</div>`;
+ // pro Tag
+ const days=[...new Set(Object.keys(ACT).concat(LOG.map(e=>dayKey(e[1]))))].sort().reverse().slice(0,21);
+ h+=`<h2>Pro Tag</h2><table><tr class="lbl"><td>Tag</td><td>Zeit</td><td>Antw.</td><td>Richtig</td><td>Mem.</td></tr>`+days.map(d=>{const a=agg(tr_.filter(e=>dayKey(e[1])===d)),x=ACT[d]||{};
+  return `<tr><td>${d.slice(8)}.${d.slice(5,7)}.</td><td title="Training ${fmtD(x.T||0)} · Memory ${fmtD(x.M||0)} · Liste ${fmtD(x.L||0)}">${fmtD(actSum([d]))}</td><td>${a.n}</td><td>${pct(a.ok,a.n)}</td><td>${mmE.filter(e=>dayKey(e[1])===d).length}</td></tr>`}).join('')+`</table>`;
+ // Zeit pro Bereich
+ const tt={T:0,M:0,L:0,S:0};Object.values(ACT).forEach(x=>Object.keys(x).forEach(k=>tt[k]=(tt[k]||0)+x[k]));
+ h+=`<h2>Zeit pro Bereich</h2><table><tr><td>Training</td><td>${fmtD(tt.T)}</td></tr><tr><td>Memory</td><td>${fmtD(tt.M)}</td></tr><tr><td>Liste / Auswahl</td><td>${fmtD(tt.L)}</td></tr><tr><td>Statistik</td><td>${fmtD(tt.S)}</td></tr></table>`;
+ // pro Set/Ebene/Modus
+ const g={};tr_.forEach(e=>{const k=e[2]+'|'+e[4]+'|'+e[3];(g[k]=g[k]||[]).push(e)});
+ h+=`<h2>Training pro Set</h2><table><tr class="lbl"><td>Set · Ebene · Modus</td><td>Antw.</td><td>Richtig</td><td>Ø</td></tr>`+Object.keys(g).sort((a,b)=>g[b].length-g[a].length).map(k=>{const [s,l,m]=k.split('|'),a=agg(g[k]);
+  return `<tr><td>${setName(s)} · ${l==='-'?'':LN[l]+' · '}${modeName(m)}</td><td>${a.n}</td><td>${pct(a.ok,a.n)}</td><td>${(a.ms/a.n/1000).toFixed(2)} s</td></tr>`}).join('')+`</table>`;
+ // Karten
+ const c={};tr_.forEach(e=>{const k=e[5]+'|'+e[4];(c[k]=c[k]||[]).push(e)});
+ const rows=Object.keys(c).map(k=>{const [id,l]=k.split('|'),a=agg(c[k]),okE=c[k].filter(e=>e[6]);return{id,l,n:a.n,err:1-a.ok/a.n,ok:a.ok,ms:okE.length?okE.reduce((s,e)=>s+e[7],0)/okE.length:0}}).filter(x=>x.n>=3);
+ const word=x=>/^[SHDC]\d+$/.test(x.id)&&x.l!=='-'?cur(x.l,x.id[0],+x.id.slice(1)).slice().reverse().join(' '):(NW[x.id]||'');
+ const tbl=(arr,f)=>`<table><tr class="lbl"><td>Karte</td><td>Wort</td><td>Versuche</td><td>${f}</td></tr>`+arr.map(x=>`<tr><td><b class="${'HD'.includes(x.id[0])&&isNaN(x.id)?'red':''}">${idLabel(x.id)}</b></td><td style="font-size:13px">${esc(word(x))}</td><td>${x.n}</td><td>${f==='Fehler'?pct(x.n-x.ok,x.n):(x.ms/1000).toFixed(2)+' s'}</td></tr>`).join('')+'</table>';
+ const weak=rows.filter(x=>x.err>0).sort((a,b)=>b.err-a.err||b.n-a.n).slice(0,10),slow=rows.filter(x=>x.ms).sort((a,b)=>b.ms-a.ms).slice(0,10);
+ h+=`<h2>Schwächste Karten</h2>`+(weak.length?tbl(weak,'Fehler'):`<div class="lbl">Noch keine Fehler mit mind. 3 Versuchen.</div>`);
+ h+=`<h2>Langsamste Karten</h2>`+(slow.length?tbl(slow,'Ø Zeit'):`<div class="lbl">Noch zu wenig Daten (mind. 3 Versuche pro Karte).</div>`);
+ // Memory
+ h+=`<h2>Memory-Läufe</h2>`+(mmE.length?`<table><tr class="lbl"><td>Wann</td><td>Set</td><td>Merken</td><td>Abruf</td><td>Ergebnis</td></tr>`+mmE.slice(-20).reverse().map(e=>{const d=new Date(e[1]);
+  return `<tr><td>${d.getDate()}.${d.getMonth()+1}. ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${setName(e[2])}${e[2]==='R'?' '+e[8]:''}</td><td>${fmt(e[4])}</td><td>${fmt(e[5])}</td><td class="${e[6]===e[3]?'ok':''}">${e[6]}/${e[3]}</td></tr>`}).join('')+'</table>':`<div class="lbl">Noch keine Memory-Läufe.</div>`);
+ h+=`<h2>Daten</h2><div class="lbl">${LOG.length} Einträge gespeichert (nur auf diesem Gerät).</div><div class="lbl" id="sPers"></div><div class="row c2"><button id="sExp">Sicherung kopieren</button><button id="sImpB">Sicherung einfügen</button></div>
+ <div id="sImp" class="hide"><textarea id="sTxt" style="width:100%;height:110px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:13px monospace;padding:8px" placeholder="Sicherung hier einfügen"></textarea><button id="sImpGo" style="width:100%">Wiederherstellen</button></div>
+ <div class="fb" id="sFb"></div><button id="sDel" class="bad" style="width:100%;margin-top:16px">Statistik zurücksetzen</button>`;
+ $('sArea').innerHTML=h;
+ const sfb=(t,c)=>{$('sFb').textContent=t;$('sFb').className='fb '+c};
+ if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>{$('sPers').textContent=p?'Speicher ist als dauerhaft markiert.':'Tipp: Sicherung ab und zu kopieren und z. B. in Notizen ablegen.'});
+ $('sExp').onclick=()=>{const all={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('mem_'))all[k]=localStorage.getItem(k)}
+  const t=JSON.stringify({v:1,date:new Date().toISOString(),data:all});
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>sfb('Sicherung kopiert ('+Math.round(t.length/1024)+' KB) – z. B. in Notizen einfügen.','ok'),()=>{$('sImp').classList.remove('hide');$('sTxt').value=t;sfb('Text oben markieren und kopieren.','')});
+  else{$('sImp').classList.remove('hide');$('sTxt').value=t}};
+ $('sImpB').onclick=()=>{$('sImp').classList.toggle('hide');$('sTxt').value=''};
+ $('sImpGo').onclick=()=>{try{const o=JSON.parse($('sTxt').value);if(!o.data)throw 0;if(!confirm('Sicherung vom '+(o.date||'?').slice(0,10)+' wiederherstellen? Aktuelle Daten werden ersetzt.'))return;
+  Object.keys(localStorage).filter(k=>k.startsWith('mem_')).forEach(k=>localStorage.removeItem(k));Object.keys(o.data).forEach(k=>localStorage.setItem(k,o.data[k]));location.reload()}catch(e){sfb('Das ist keine gültige Sicherung.','bad')}};
+ $('sDel').onclick=()=>{if(!confirm('Alle Statistik-Daten löschen?'))return;LOG=[];ACT={};store.set('log',LOG);store.set('act',ACT);renderStats()}}
+
 /* ---------- Start ---------- */
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 resetTr();setMSet(mm.set);
 </script>
 </body>
