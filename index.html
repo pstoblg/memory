@@ -42,11 +42,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}td{padding:6px 4px;bord
 .mini{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:60px;border:1px solid var(--bd);border-radius:8px;background:var(--card);margin:3px;font-weight:600;font-size:17px}
 .center{text-align:center}
 .hide{display:none!important}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translate(-50%,-80px);background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:6px 14px;font-size:14px;color:var(--tx2);z-index:9;transition:transform .15s;pointer-events:none}
 .alt{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.alt button{min-height:40px;font-size:15px}
 .ah{display:flex;align-items:baseline;gap:8px;margin-top:10px}.ah b{min-width:40px}
 </style>
 </head>
 <body>
+<div id="ptr">↓ Ziehen zum Aktualisieren</div>
 <main>
 <section id="tTrain">
   <div class="lbl">Set</div>
@@ -353,6 +355,14 @@ function renderStats(){const now=Date.now(),today=dayKey(now),tr_=LOG.filter(e=>
  $('sImpGo').onclick=()=>{try{const o=JSON.parse($('sTxt').value);if(!o.data)throw 0;if(!confirm('Sicherung vom '+(o.date||'?').slice(0,10)+' wiederherstellen? Aktuelle Daten werden ersetzt.'))return;
   Object.keys(localStorage).filter(k=>k.startsWith('mem_')).forEach(k=>localStorage.removeItem(k));Object.keys(o.data).forEach(k=>localStorage.setItem(k,o.data[k]));location.reload()}catch(e){sfb('Das ist keine gültige Sicherung.','bad')}};
  $('sDel').onclick=()=>{if(!confirm('Alle Statistik-Daten löschen?'))return;LOG=[];ACT={};store.set('log',LOG);store.set('act',ACT);renderStats()}}
+
+/* ---------- Pull to refresh ---------- */
+(()=>{let y0=null,dy=0;const el=$('ptr'),TH=90;
+ document.addEventListener('touchstart',e=>{y0=(window.scrollY<=0&&e.touches.length===1)?e.touches[0].clientY:null;dy=0},{passive:true});
+ document.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=0||window.scrollY>0){el.style.transform='translate(-50%,-80px)';return}
+  el.style.transform=`translate(-50%,${Math.min(dy,TH)-80+20}px)`;el.textContent=dy>=TH?'↻ Loslassen zum Aktualisieren':'↓ Ziehen zum Aktualisieren'},{passive:true});
+ document.addEventListener('touchend',()=>{if(y0!==null&&dy>=TH){el.textContent='Lädt …';location.replace(location.pathname+'?r='+Date.now())}else el.style.transform='translate(-50%,-80px)';y0=null;dy=0});
+})();
 
 /* ---------- Start ---------- */
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
